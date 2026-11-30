@@ -72,7 +72,7 @@ function drawDonut(el, cfg){
     const [x0,y0]=p(a0,r),[x1,y1]=p(a1,r),[x2,y2]=p(a1,rin),[x3,y3]=p(a0,rin);
     g+=`<path class="hit" data-i="${i}" d="M${x0},${y0}A${r},${r} 0 ${large} 1 ${x1},${y1}L${x2},${y2}A${rin},${rin} 0 ${large} 0 ${x3},${y3}Z" fill="${cfg.colors[i]}" stroke="var(--card)" stroke-width="2"/>`;
     a0=a1; });
-  g+=`<text x="${r}" y="${r-4}" text-anchor="middle" style="font-size:11px">${cfg.centerLabel||''}</text><text x="${r}" y="${r+14}" text-anchor="middle" class="m" style="font-size:15px;font-weight:750;fill:var(--ink)">${cfg.centerValue||''}</text>`;
+  g+=`<text x="${r}" y="${r-4}" text-anchor="middle" style="font-size:11px">${cfg.centerLabel||''}</text><text x="${r}" y="${r+14}" text-anchor="middle" class="m" style="font-size:${Math.max(8,Math.min(15,(rin*1.85)/(String(cfg.centerValue||'').replace(/<[^>]*>/g,'').length*0.62||1))).toFixed(1)}px;font-weight:750;fill:var(--ink)">${cfg.centerValue||''}</text>`;
   el.innerHTML=svgEl(size,size,g);
 }
 

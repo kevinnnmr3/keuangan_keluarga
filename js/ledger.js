@@ -25,13 +25,7 @@ const MONL = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus'
 const DAYS = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
 const idn = (n,d=0) => Number(n).toLocaleString('id-ID',{minimumFractionDigits:d,maximumFractionDigits:d});
 function rp(n,o={}){ const a=Math.abs(Math.round(n)); const s=n<0?'−':(o.sign&&n>0?'+':''); return s+'Rp '+idn(a); }
-function rpc(n,o={}){ // ringkas: 12,8 jt
-  const a=Math.abs(n), s=n<0?'−':(o.sign&&n>0?'+':'');
-  if(a>=1e9) return s+'Rp '+idn(a/1e9, a>=1e10?1:2)+' M';
-  if(a>=1e6) return s+'Rp '+idn(a/1e6, a>=1e8?0:1)+' jt';
-  if(a>=1e3) return s+'Rp '+idn(a/1e3,0)+' rb';
-  return s+'Rp '+idn(a);
-}
+function rpc(n,o={}){ return rp(n,o); } // dulu diringkas (jt/rb); sekarang selalu angka lengkap. Ringkasan hanya di kalender harian & sumbu grafik.
 const axisC = n => { const a=Math.abs(n); if(a>=1e9) return idn(n/1e9,1)+'M'; if(a>=1e6) return idn(n/1e6,a%1e6?1:0)+'jt'; if(a>=1e3) return idn(n/1e3)+'rb'; return idn(n); };
 const pctS = (p,d=1) => (p>0?'+':p<0?'−':'')+idn(Math.abs(p),d)+'%';
 const M = (n,o) => `<span class="m num">${rp(n,o)}</span>`;

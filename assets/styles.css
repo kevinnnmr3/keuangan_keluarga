@@ -291,11 +291,14 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-nume
 .crow{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 16px;width:100%;text-align:left}
 .crow+.crow{border-top:1px solid var(--line)}
 .crow.sub{grid-template-columns:minmax(0,1fr) auto;padding:8px 16px 8px 68px;border-top:0!important}
-.crow.sub .r b{display:block}
+.crow.sub{row-gap:5px}
+.crow.sub .sb{grid-column:1/-1}
+.crow.sub .sbt{grid-column:1/-1;font-size:12px;color:var(--ink3);margin-top:-1px}
+.crow.sub .sbt.neg{color:var(--neg)}
 .crow.sub:last-child{padding-bottom:12px}
 .crow .t1{font-size:14.5px;font-weight:620;display:flex;align-items:center;gap:6px;min-width:0}
 .crow .t1 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.crow .t2{font-size:12.5px;color:var(--ink3);margin-top:2px}
+.crow .t2{font-size:12px;color:var(--ink3);margin-top:2px}
 .crow .r{text-align:right}
 .ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:640px){.wide-only{display:none}.tbl td,.tbl th{padding:10px 6px}.tbl{font-size:13px}}
