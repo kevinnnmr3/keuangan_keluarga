@@ -484,7 +484,7 @@ const ACT = {
       <div class="card list" style="overflow:hidden">${list.length?list.slice().reverse().map(txRow).join(''):'<div class="empty">Tidak ada transaksi di tanggal ini.</div>'}</div>
       ${d.d<=TODAY&&d.d>=LEDGER_START?`<button class="btn block" data-act="addOn" data-d="${d.d}">${I('plus','sm')} Catat transaksi di tanggal ini</button>`:''}`); },
   addOn: d => sheetAdd({ date:d.d }),
-  bMonth: d => { const ms=ledgerMonths(); const i=ms.indexOf(UI.budgetMonth)+Number(d.d); if(ms[i]){ UI.budgetMonth=ms[i]; renderView(true); } },
+  bMonth: d => { const ms=[...ledgerMonths(), nextMonth(CUR_MONTH)]; const i=ms.indexOf(UI.budgetMonth)+Number(d.d); if(ms[i]){ UI.budgetMonth=ms[i]; renderView(true); } },
   budgetForm: ()=>sheetBudget(), budgetMonthGo: d => { UI.budgetMonth=d.m; go('budget'); }, budgetClear: ()=>run(()=>DB.clearBudgetMonth(UI.budgetMonth),'Kembali ke budget berulang'),
   goal: d => sheetGoal(d.id), goalForm: ()=>sheetGoalForm(),
   goalDelete: d => { const g=S.goals.find(x=>x.id===d.id); confirmIn(`Hapus tujuan <b>${esc(g.name)}</b>? Uangnya tidak ke mana-mana — hanya alokasinya yang hilang.`,'Hapus',()=>run(()=>DB.deleteGoal(d.id),'Tujuan dihapus'),()=>sheetGoal(d.id)); },
