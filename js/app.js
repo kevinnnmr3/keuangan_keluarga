@@ -276,6 +276,19 @@ function sheetTrade(id, side, mode){
     <button class="btn pri block" type="submit">Simpan</button></form>`);
   document.querySelectorAll('.sheet .wsel .on').forEach(el=>{ const w=el.parentElement; w.scrollLeft=Math.max(0, el.offsetLeft-w.offsetLeft-12); });
 }
+function sheetReceive(id){
+  const inv=INV(id), h=holding(inv); if(needWallet()) return;
+  const last=(S.txns.slice().reverse().find(t=>t.inv===id&&W(t.wallet)&&!W(t.wallet).archived)||{}).wallet||(S.wallets.find(w=>w.role==='savings'&&!w.archived)||{}).id||defWallet();
+  openSheet('Terima setoran · '+esc(inv.name), `<form class="form" data-form="receive"><input type="hidden" name="id" value="${id}">
+    <div class="callout"><span>Pokok tersisa saat ini <b class="m">${rp(h.cost)}</b>. Cicilan pokok <b>mengurangi</b> nilai investasi; bagi hasil dicatat sebagai pemasukan <b>Hasil Investasi</b> dan <b>tidak</b> mengurangi pokok.</span></div>
+    <div class="fld"><span class="flbl">Cicilan pokok yang dikembalikan</span><div class="amount-in"><span>Rp</span><input name="pokok" inputmode="numeric" data-money placeholder="0" autofocus></div></div>
+    <div class="fld"><span class="flbl">Bagi hasil bulan ini</span><div class="amount-in"><span>Rp</span><input name="hasil" inputmode="numeric" data-money placeholder="0"></div></div>
+    <div class="fld"><label for="rc-d">Tanggal</label><input class="inp" id="rc-d" type="date" name="date" value="${TODAY}" min="${LEDGER_START}" max="${TODAY}"></div>
+    <div class="fld"><span class="flbl">Uang masuk ke</span>${walletChips('wallet',last)}</div>
+    <p class="note">Boleh isi salah satu saja. Total yang masuk ke dompet = cicilan pokok + bagi hasil.</p>
+    <button class="btn pri block" type="submit">Simpan</button></form>`);
+  document.querySelectorAll('.sheet .wsel .on').forEach(el=>{ const w=el.parentElement; w.scrollLeft=Math.max(0, el.offsetLeft-w.offsetLeft-12); });
+}
 function sheetInvForm(){
   openSheet('Investasi baru', `<form class="form" data-form="inv">
     <div class="frow"><div class="fld"><label for="i-t">Jenis</label><select class="inp" id="i-t" name="type">${Object.entries(INV_TYPES).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join('')}</select></div><div class="fld"><label for="i-s">Kode (saham)</label><input class="inp" id="i-s" name="symbol" placeholder="mis. BBCA" maxlength="8"></div></div>
@@ -471,7 +484,7 @@ const ACT = {
   assetTxDelete: d => { const t=S.txns.find(x=>x.id===d.id);
     const what = t.type==='recv_pay' ? 'Pembayaran piutang ini dihapus; sisa piutang bertambah lagi.' : `Transaksi ${t.type==='inv_buy'?'pembelian':'penjualan'} ini dihapus beserta perubahan jumlah ${esc(INV(t.inv)?.name||'aset')}-nya. Saldo ${esc(W(t.wallet).short)} dihitung ulang.`;
     confirmIn(`Hapus <b>${esc(t.note)}</b> (${rp(t.amount)})? ${what}`,'Hapus',()=>run(()=>t.lot?DB.deleteLot(t.lot):DB.deleteTxn(t.id),'Transaksi dihapus'),()=>sheetTx(d.id)); },
-  trade: d => sheetTrade(d.id,d.side), tradeMode: d => sheetTrade(d.id,d.side,d.k), invForm: ()=>sheetInvForm(), priceForm: d => sheetPrice(d.id), valuesForm: ()=>sheetValues(),
+  receive: d => sheetReceive(d.id), trade: d => sheetTrade(d.id,d.side), tradeMode: d => sheetTrade(d.id,d.side,d.k), invForm: ()=>sheetInvForm(), priceForm: d => sheetPrice(d.id), valuesForm: ()=>sheetValues(),
   recv: d => sheetRecv(d.id), recvForm: ()=>sheetRecvForm(), recvPay: d => sheetRecvPay(d.id),
   debt: d => sheetDebt(d.id), debtForm: d => sheetDebtForm(d.id),
   debtPay: d => { const x=DEBT(d.id), i=debtInfo(x); const lastW=i.pays.length?i.pays[i.pays.length-1].wallet:null;
@@ -604,6 +617,16 @@ const FORMS = {
     const note=`${fd.side==='buy'?(dep?'Tambah':'Beli'):(dep?'Cairkan':'Jual')} ${inv.symbol||inv.name}${dep?'':' '+idn(qty,qty%1?4:0)+' '+inv.unit}`;
     if(fd.side==='buy'){ const amt=Math.round(qty*price+fee), av=availBalances()[fd.wallet]||0; if(amt>av) return formErr(f,`Saldo ${W(fd.wallet).short} tidak cukup: tersedia ${rp(av)}, butuh ${rp(amt)}. Pilih dompet lain, atau catat dulu uang masuk / transfer ke dompet ini.`); }
     run(()=>DB.trade({ inv:inv.id, side:fd.side, date, qty, price, fee, wallet:fd.wallet, note }), fd.side==='buy'?'Pembelian tercatat':'Penjualan tercatat'); },
+  receive: (f,fd) => { const inv=INV(fd.id), h=holding(inv); const pokok=parseAmt(fd.pokok), hasil=parseAmt(fd.hasil);
+    if(!pokok && !hasil) return formErr(f,'Isi cicilan pokok atau bagi hasil.');
+    if(pokok>h.cost+0.5) return formErr(f,'Cicilan pokok melebihi pokok tersisa ('+rp(h.cost)+').');
+    if(!fd.wallet) return formErr(f,'Pilih dompet.');
+    const date=fd.date||TODAY; if(date<W(fd.wallet).openingDate) return formErr(f,'Tanggal sebelum saldo awal dompet.');
+    const hc=S.incCats.find(c=>c.code==='hasilinv');
+    run(async()=>{
+      if(pokok) await DB.trade({ inv:inv.id, side:'sell', date, qty:+(pokok/h.cost*h.qty).toFixed(6), price:h.cost/h.qty, fee:0, wallet:fd.wallet, note:'Cicilan pokok '+inv.name });
+      if(hasil) await DB.addTxn({ date, type:'income', amount:hasil, wallet:fd.wallet, cat:hc&&hc.id, note:'Bagi hasil '+inv.name, inv:inv.id });
+    }, 'Setoran tercatat'); },
   inv: (f,fd) => { const qty=parseFloat(String(fd.qty).replace(',','.')), price=parseAmt(fd.price); if(!fd.name.trim()||!(qty>0)||!price) return formErr(f,'Isi nama, jumlah, dan harga beli.');
     const wallet = fd.src==='initial' ? null : fd.src;
     if(wallet && (fd.date<LEDGER_START || fd.date<W(wallet).openingDate)) return formErr(f,'Pembelian dari dompet harus bertanggal setelah saldo awal dompet. Kalau sudah lama dimiliki, pilih "Sudah dimiliki sebelumnya".');
