@@ -476,3 +476,18 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-nume
 .cal-o{color:var(--neg)} .cal-i{color:var(--pos)}
 .cal-f{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12.5px;margin-top:12px}
 @media (max-width:380px){ .cal-c{min-height:48px;padding:4px 1px} .cal-o,.cal-i{font-size:9px} }
+
+/* scan mutasi & bill */
+.scrow{padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.scrow+.scrow{border-top:1px solid var(--line)}
+.scrow.off{opacity:.5}
+.scrow .sc1,.scrow .sc2{display:flex;gap:8px;align-items:center;min-width:0}
+.scrow .sc2>*{flex:1;min-width:0}
+.scrow .inp{height:42px;font-size:14px}
+.scrow .sa{width:128px;flex:none;text-align:right}
+.scrow .sd{width:140px;flex:none;padding:0 8px;font-size:13px}
+.scrow .sck{display:flex;align-items:center;flex:none}
+.scrow .sck input{width:22px;height:22px}
+.scrow .sc3{display:flex;gap:6px;flex-wrap:wrap}
+.scrow .chip{padding:6px 12px}
+@media (max-width:520px){ .scrow .sc1{flex-wrap:wrap} .scrow .sd{flex:1} }

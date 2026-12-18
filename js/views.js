@@ -26,6 +26,7 @@ const IP = {
   archive:'<rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
   refresh:'<path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/>', play:'<path d="M7 4v16l13-8z"/>', pause:'<path d="M7 4h4v16H7zM14 4h4v16h-4z"/>',
   spark:'<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/>', users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
+  camera:'<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
   receipt:'<path d="M6 2.5h12v19l-3-2-3 2-3-2-3 2z"/><path d="M9 7.5h6M9 11.5h6M9 15.5h3.5"/>',
   lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>', alert:'<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/>',
 };
@@ -638,6 +639,6 @@ function vRecurring(){
 }
 function vMenu(){
   const p=portfolio(null), b=budgetFor(CUR_MONTH), f=flows(CUR_MONTH);
-  const items=[['invest','trend','Harta & investasi',rpc(wealthAt(null).harta)],['recv','coins','Piutang',rpc(recvTotal(null))],['debts','receipt','Utang & cicilan',rpc(debtTotal(null))],['budget','gauge','Budget',b.any?'sisa '+rpc(b.total-f.budgetExp):'belum diatur'],['goals','target','Tujuan',S.goals.length+' tujuan'],['income','arrin','Pemasukan',rpc(f.income)],['expense','arrout','Pengeluaran',rpc(f.expense)],['inbox','mic','Inbox suara',S.pending.length+' menunggu'],['recurring','repeat','Berulang','budget & transaksi rutin'],['settings','sliders','Pengaturan','Tema, kategori, anggota']];
+  const items=[['invest','trend','Harta & investasi',rpc(wealthAt(null).harta)],['recv','coins','Piutang',rpc(recvTotal(null))],['debts','receipt','Utang & cicilan',rpc(debtTotal(null))],['budget','gauge','Budget',b.any?'sisa '+rpc(b.total-f.budgetExp):'belum diatur'],['goals','target','Tujuan',S.goals.length+' tujuan'],['income','arrin','Pemasukan',rpc(f.income)],['expense','arrout','Pengeluaran',rpc(f.expense)],['inbox','mic','Inbox suara',S.pending.length+' menunggu'],['scan','camera','Scan mutasi & bill','foto → transaksi'],['recurring','repeat','Berulang','budget & transaksi rutin'],['settings','sliders','Pengaturan','Tema, kategori, anggota']];
   return `<div class="stats">${items.map(i=>`<button class="stat" data-act="go" data-v="${i[0]}" style="padding:16px"><span class="k-ico" style="width:40px;height:40px;border-radius:13px;background:var(--chip);color:var(--ink)">${I(i[1],'sm')}</span><span style="font-weight:700;font-size:15.5px;margin-top:10px">${i[2]}</span><span class="mut m" style="font-size:13px">${i[3]}</span></button>`).join('')}</div>`;
 }

@@ -47,7 +47,7 @@ function renderShell(){
     <aside class="side">
       <div class="brandmark"><img class="lg" src="/assets/icons/logo-96.png?v=2" alt="" width="36" height="36"><div><b>${esc(S.household.name)}</b><span>${fDate(TODAY)}</span></div></div>
       <button class="btn pri addbtn" data-act="add">${I('plus','sm')} Catat transaksi</button>
-      ${sideItem('home','home','Beranda')}${sideItem('history','history','Riwayat')}${sideItem('inbox','mic','Inbox suara')}
+      ${sideItem('home','home','Beranda')}${sideItem('history','history','Riwayat')}${sideItem('inbox','mic','Inbox suara')}${sideItem('scan','camera','Scan mutasi & bill')}
       <div class="sec">Uang & aset</div>${sideItem('wallets','card','Dompet')}${sideItem('invest','trend','Harta & investasi')}${sideItem('recv','coins','Piutang')}${sideItem('debts','receipt','Utang & cicilan')}
       <div class="sec">Arus & rencana</div>${sideItem('income','arrin','Pemasukan')}${sideItem('expense','arrout','Pengeluaran')}${sideItem('budget','gauge','Budget')}${sideItem('recurring','repeat','Berulang')}${sideItem('goals','target','Tujuan')}
       <div class="sec">Lainnya</div>${sideItem('settings','sliders','Pengaturan')}
