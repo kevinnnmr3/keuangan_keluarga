@@ -123,6 +123,15 @@ async function scanOCR(files, onProgress){
 /* ---------- state & penyusunan baris ---------- */
 const SC = { mode:'mutasi', wallet:null, files:[], phase:'idle', prog:'', text:'', rows:[], bill:null, showText:false };
 const scCatOptions = kind => { const gs=groupCats(kind), out=[]; gs.forEach(g=>{ const k=kidsOf(g.id,kind); (k.length?k:[g]).forEach(c=>out.push({ id:c.id, label:(k.length?g.label+' › ':'')+c.label })); }); return out; };
+const scCatLabel = id => { const c=id&&cat(id); if(!c) return 'Pilih kategori'; const p=c.parent&&cat(c.parent); return (c.icon||'')+' '+(p?p.label+' › ':'')+c.label; };
+const scCatBtn = (id, attrs) => `<button type="button" class="inp catbtn" data-act="scanCat" ${attrs}><span>${esc(scCatLabel(id))}</span>${I('back','xs')}</button>`;
+/* pilihan kategori — sama persis dengan form catat manual (terakhir dipakai + grup & sub) */
+function scCatPicker(kind, sel){
+  const recent=[]; S.txns.slice().reverse().forEach(t=>{ if(t.type===kind && t.cat && !recent.includes(t.cat) && recent.length<6){ const c=cat(t.cat); if(c && !c.archived && isLeaf(c)) recent.push(t.cat); } });
+  const chip=(c,lbl)=>`<button type="button" class="${sel===c.id?'on':''}" data-act="scanPickCat" data-id="${c.id}">${lbl}</button>`;
+  return `<div class="catpick">${recent.length?`<div class="cp-g"><div class="cp-h">Terakhir dipakai</div><div class="cp-c">${recent.map(id=>{ const c=cat(id); return chip(c,c.icon+' '+esc(c.label)); }).join('')}</div></div>`:''}
+    ${groupCats(kind).map(g=>{ const kids=kidsOf(g.id,kind); return `<div class="cp-g"><div class="cp-h">${g.icon} ${esc(g.label)}</div><div class="cp-c">${(kids.length?kids:[g]).map(c=>chip(c,kids.length?c.icon+' '+esc(c.label):esc(g.label))).join('')}</div></div>`; }).join('')}</div>`;
+}
 function scSuggestCat(desc, kind){
   try{ const p=parseUtterance(desc||'', S.user); if(p && p.cat && p.catConf!=='low'){ const c=cat(p.cat, kind); if(c && c.kind===kind) return p.cat; } }catch(_){}
   const fb=leafCats(kind).find(c=>c.code===(kind==='income'?'lainmasuk':'lainnya')) || leafCats(kind)[0]; return fb?fb.id:null;
@@ -167,22 +176,21 @@ function scReview(){
   const txt=`<section class="tray"><div class="card pad" style="display:flex;flex-direction:column;gap:8px"><button class="lnk" style="text-align:left" data-act="scanToggleText">${SC.showText?'Sembunyikan':'Lihat / ubah'} teks hasil baca</button>${SC.showText?`<textarea class="inp" id="scan-text" rows="8" style="font-family:ui-monospace,monospace;font-size:12.5px">${esc(SC.text)}</textarea><button class="btn sm" data-act="scanReparse">${I('refresh','sm')} Baca ulang dari teks ini</button>`:''}</div></section>`;
   if(isBill) return scReviewBill()+txt;
   const rows=SC.rows; if(!rows.length) return `<section class="tray"><div class="card pad" style="display:flex;flex-direction:column;gap:10px"><b>Tidak ada transaksi yang terbaca.</b><p class="note">Coba screenshot yang lebih jelas, atau ubah teksnya langsung di bawah lalu baca ulang.</p><button class="btn" data-act="scanReset">Ulangi</button></div></section>${txt}`;
-  const opts={ expense:scCatOptions('expense'), income:scCatOptions('income') };
   const sel=rows.filter(r=>r.on); const out=sel.filter(r=>r.dir!=='in').reduce((a,r)=>a+(r.amount||0),0), inn=sel.filter(r=>r.dir==='in').reduce((a,r)=>a+(r.amount||0),0);
   return `<section class="tray">${trayH(rows.length+' transaksi terbaca',`<button class="btn sm" data-act="scanReset">Ulangi</button>`,`${esc(W(SC.wallet).name)} · centang yang mau disimpan`)}<div class="card list">${rows.map(r=>`<div class="scrow ${r.on?'':'off'}" data-r="${r.id}">
       <div class="sc1"><label class="sck"><input type="checkbox" data-sc="on" ${r.on?'checked':''}></label><button class="chip ${r.dir==='in'?'':'on'}" data-act="scanDir" data-r="${r.id}" style="${r.dir==='in'?'background:var(--pos-s);color:var(--pos)':''}">${r.dir==='in'?'Masuk':'Keluar'}</button>
         <input class="inp sa" data-sc="amount" inputmode="numeric" data-money value="${idn(r.amount||0)}" aria-label="Jumlah"><input class="inp sd" type="date" data-sc="date" value="${r.date}" max="${TODAY}" aria-label="Tanggal"></div>
-      <div class="sc2"><input class="inp" data-sc="note" value="${esc(r.note)}" maxlength="60" placeholder="Catatan"><select class="inp" data-sc="cat">${opts[scRowKind(r)].map(o=>`<option value="${o.id}" ${o.id===r.cat?'selected':''}>${esc(o.label)}</option>`).join('')}</select></div>
+      <div class="sc2"><input class="inp" data-sc="note" value="${esc(r.note)}" maxlength="60" placeholder="Catatan">${scCatBtn(r.cat,`data-t="r" data-r="${r.id}"`)}</div>
       ${(r.dupDb||r.dupBatch||r.ambig||r.nodate||!r.dirSure)?`<div class="sc3">${r.dupDb?'<span class="tag warn">kemungkinan sudah tercatat</span>':''}${r.dupBatch?'<span class="tag warn">mirip baris lain di foto</span>':''}${r.ambig?'<span class="tag">ada beberapa angka — cek jumlah</span>':''}${r.nodate?'<span class="tag">tanggal tidak terbaca</span>':''}${!r.dirSure?'<span class="tag">cek masuk/keluar</span>':''}</div>`:''}</div>`).join('')}</div></section>
     <section class="tray"><div class="card pad" style="display:flex;flex-direction:column;gap:10px"><div id="scan-sum" class="mut" style="font-size:13.5px">${scSummary(sel.length,out,inn)}</div><button class="btn pri block" data-act="scanSave" ${sel.length?'':'disabled'}>Simpan ${sel.length} transaksi</button></div></section>${txt}`;
 }
 const scSummary = (n,out,inn) => `${n} dipilih · keluar <b class="m">${rp(out)}</b>${inn?` · masuk <b class="m">${rp(inn)}</b>`:''}`;
 function scReviewBill(){
-  const b=SC.bill; const opts=scCatOptions('expense'); const sel=b.items.filter(i=>i.on); const sum=sel.reduce((a,i)=>a+i.amount,0);
+  const b=SC.bill; const sel=b.items.filter(i=>i.on); const sum=sel.reduce((a,i)=>a+i.amount,0);
   const diff = b.total!=null ? b.total-b.items.reduce((a,i)=>a+i.amount,0) : null;
   return `<section class="tray">${trayH('Isi bill',`<button class="btn sm" data-act="scanReset">Ulangi</button>`,`${esc(W(SC.wallet).name)} · tentukan kategori tiap barang`)}<div class="card pad form" style="display:flex;flex-direction:column;gap:10px"><div class="frow"><div class="fld"><label>Nama toko / keterangan</label><input class="inp" data-sb="title" value="${esc(b.title)}" maxlength="32"></div><div class="fld"><label>Tanggal</label><input class="inp" type="date" data-sb="date" value="${b.date}" max="${TODAY}"></div></div></div>
     <div class="card list" style="margin-top:8px">${b.items.map(i=>`<div class="scrow ${i.on?'':'off'}" data-i="${i.id}"><div class="sc1"><label class="sck"><input type="checkbox" data-si="on" ${i.on?'checked':''}></label><input class="inp" data-si="name" value="${esc(i.name)}" maxlength="48" style="flex:1"><input class="inp sa" data-si="amount" inputmode="numeric" data-money value="${i.amount<0?'-':''}${idn(Math.abs(i.amount))}" aria-label="Harga"></div>
-      <div class="sc2"><select class="inp" data-si="cat">${opts.map(o=>`<option value="${o.id}" ${o.id===i.cat?'selected':''}>${esc(o.label)}</option>`).join('')}</select>${i.kind!=='item'?`<span class="tag">${i.kind}</span>`:''}</div></div>`).join('')||'<div class="empty">Tidak ada barang yang terbaca.</div>'}</div></section>
+      <div class="sc2">${scCatBtn(i.cat,`data-t="i" data-r="${i.id}"`)}${i.kind!=='item'?`<span class="tag">${i.kind}</span>`:''}</div></div>`).join('')||'<div class="empty">Tidak ada barang yang terbaca.</div>'}</div></section>
     <section class="tray"><div class="card pad" style="display:flex;flex-direction:column;gap:10px"><div id="scan-sum" class="mut" style="font-size:13.5px">${scBillSummary(sel.length,sum,b.total,diff)}</div><button class="btn pri block" data-act="scanSave" ${sel.length?'':'disabled'}>Simpan bill</button><p class="note">Barang dengan kategori sama digabung jadi satu pengeluaran; nama barangnya masuk ke catatan.</p></div></section>`;
 }
 const scBillSummary = (n,sum,total,diff) => `${n} barang dipilih · <b class="m">${rp(sum)}</b>${total!=null?` · total di bill <b class="m">${rp(total)}</b>${Math.abs(diff)>1?` <span class="neg">(selisih ${rp(Math.abs(diff))} — mungkin ada barang yang belum terbaca)</span>`:' ✓'}`:''}`;
@@ -206,6 +214,8 @@ Object.assign(ACT, {
   scanReparse: () => { const t=document.getElementById('scan-text'); if(t) SC.text=t.value; scanBuild(); renderView(true); toast('Dibaca ulang'); },
   scanReset: () => { SC.phase='idle'; SC.rows=[]; SC.bill=null; SC.text=''; SC.showText=false; renderView(true); },
   scanDir: d => { const r=SC.rows.find(x=>x.id==d.r); if(!r) return; r.dir=r.dir==='in'?'out':'in'; r.dirSure=true; r.cat=scSuggestCat(r.note, scRowKind(r)); renderView(true); },
+  scanCat: d => { const it = d.t==='i' ? SC.bill.items.find(x=>x.id==d.r) : SC.rows.find(x=>x.id==d.r); if(!it) return; SC.pick={ t:d.t, id:d.r }; const kind = d.t==='i' ? 'expense' : scRowKind(it); openSheet('Pilih kategori', `<div class="form">${scCatPicker(kind, it.cat)}</div>`); },
+  scanPickCat: d => { const p=SC.pick; if(!p) return; const it = p.t==='i' ? SC.bill.items.find(x=>x.id==p.id) : SC.rows.find(x=>x.id==p.id); if(it) it.cat=d.id; SC.pick=null; closeSheet(); renderView(true); },
   scanSave: () => scanSave(),
 });
 document.addEventListener('change', e=>{
