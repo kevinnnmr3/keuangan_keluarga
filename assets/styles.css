@@ -494,3 +494,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-nume
 .scrow .catbtn{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;cursor:pointer;height:auto;min-height:42px;padding:8px 12px;font-weight:600}
 .scrow .catbtn span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .scrow .catbtn .i{transform:rotate(-90deg);flex:none;color:var(--ink3)}
+.alloc div.sub{padding-left:21px;font-size:12.5px;gap:9px;margin-top:-4px}
+.alloc div.sub span:first-child{flex:1;color:var(--ink3)}
+.alloc div.sub .m{font-weight:500;color:var(--ink2)}
+.alloc div.sub span:nth-child(2){flex:none}

@@ -381,13 +381,19 @@ function vInvest(){
   const nEmpty=held.filter(isEmpty).length;
   const list=held.filter(x=>UI.invEmpty||!isEmpty(x)).sort((a,b)=>b.h.value-a.h.value);
   const bal=balances(null), sav=S.wallets.filter(w=>w.role==='savings'&&!w.archived);
-  const hseg=[...sav.map((w,k)=>({l:w.short==='BSI'||sav.length===1?'Cash ('+w.short+')':w.short,v:bal[w.id],c:k?'var(--s5)':'var(--pos)'})), ...types.map(t=>({l:INV_TYPES[t].label,v:p.byType[t],c:INV_TYPES[t].color}))].filter(x=>x.v>0);
+  /* kelompok harta: Dana Darurat (dompet tabungan + reksadana dana darurat) · Emas · Simpanan & bagi hasil · Dollar · Reksa dana lain · Lainnya */
+  const GRP={ darurat:{l:'Dana Darurat',c:'var(--pos)'}, emas:{l:'Emas',c:INV_TYPES.gold.color}, simpanan:{l:'Simpanan & bagi hasil',c:INV_TYPES.deposit.color}, dollar:{l:'Dollar',c:'var(--s2)'}, reksa:{l:'Reksa dana',c:INV_TYPES.fund.color}, lain:{l:'Lainnya',c:'var(--s5)'} };
+  const grpOf=i=> /dana darurat/i.test(i.name+' '+(i.note||'')) ? 'darurat' : /dolar|usd|valas/i.test(i.name) ? 'dollar' : i.type==='gold'?'emas' : i.type==='deposit'?'simpanan' : i.type==='fund'?'reksa' : 'lain';
+  const G={}; const addG=(k,label,val)=>{ if(!(val>0)) return; const g=G[k]||(G[k]={...GRP[k],v:0,kids:[]}); g.v+=val; g.kids.push({l:label,v:val}); };
+  sav.forEach(w=>addG('darurat', w.short, bal[w.id]));
+  S.investments.forEach(i=>{ const k=grpOf(i); addG(k, i.name.replace(/\s*-\s*Dana Darurat$/i,''), holding(i).value); });
+  const hseg=Object.values(G).sort((a,b)=>b.v-a.v);
   const htot=hseg.reduce((a,x)=>a+x.v,0);
   const hartaTray = `<section class="tray">${trayH('Kondisi harta',`<button class="btn sm" data-act="valuesForm">${I('refresh','sm')} Update nilai</button>`,`Dompet tabungan + investasi · per ${fDate(TODAY)}`)}<div class="card pad" style="display:flex;flex-direction:column;gap:12px">
       <div><div class="m num" style="font-size:30px;font-weight:750;letter-spacing:-.03em">${rp(htot)}</div><div class="${p.unreal>=0?'pos':'neg'}" style="font-size:13.5px;margin-top:2px"><span class="m">${rp(p.unreal,{sign:true})}</span> (${pctS(p.unrealPct)}) investasi dari harga beli</div></div>
       <div class="comp" style="margin:0;height:10px">${hseg.map(x=>`<span style="flex:${x.v};background:${x.c}"></span>`).join('')}</div>
-      <div class="alloc">${hseg.map(x=>`<div><i class="sw" style="background:${x.c}"></i><span>${esc(x.l)}</span><b class="m">${rpc(x.v)}</b><span class="mut" style="flex:none;width:42px;text-align:right">${idn(x.v/htot*100)}%</span></div>`).join('')}</div>
-      <p class="note">Sama dengan "Total harta" di spreadsheet lama. Kekayaan bersih di Beranda = harta ini + kas & bank lain (dompet budget & transit) + piutang − utang.</p>
+      <div class="alloc">${hseg.map(x=>`<div><i class="sw" style="background:${x.c}"></i><span style="font-weight:650;color:var(--ink)">${esc(x.l)}</span><b class="m">${rp(x.v)}</b><span class="mut" style="flex:none;width:42px;text-align:right">${idn(x.v/htot*100)}%</span></div>${x.kids.length>1||x.l==='Dana Darurat'?x.kids.sort((a,b)=>b.v-a.v).map(k=>`<div class="sub"><span>${esc(k.l)}</span><span class="m">${rp(k.v)}</span><span class="mut" style="flex:none;width:42px;text-align:right">${idn(k.v/htot*100)}%</span></div>`).join(''):''}`).join('')}</div>
+      <p class="note">Dana Darurat = dompet tabungan (bank & tunai) + reksadana dana darurat. Total sama dengan "Total harta" di spreadsheet lama. Kekayaan bersih di Beranda = harta ini + kas & bank lain (dompet budget & transit) + piutang − utang.</p>
     </div></section>`;
   return `<div class="cols"><div class="col">
     ${hartaTray}
